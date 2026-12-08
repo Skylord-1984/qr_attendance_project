@@ -2,8 +2,29 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path('dashboard/', views.dashboard_redirect),
-    path('teacher/', views.teacher_dashboard),
-    path('student/', views.student_dashboard),
-    path('admin/', views.admin_dashboard),
+
+    path(
+        'dashboard/',
+        views.dashboard_redirect,
+        name='dashboard'
+    ),
+
+    path(
+        'teacher/',
+        views.teacher_dashboard,
+        name='teacher_dashboard'
+    ),
+
+    path(
+        'student/',
+        views.student_dashboard,
+        name='student_dashboard'
+    ),
+
+    path(
+        'admin/',
+        views.admin_dashboard,
+        name='admin_dashboard'
+    ),
+
 ]

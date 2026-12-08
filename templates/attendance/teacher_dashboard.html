@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartAttend - Teacher Dashboard</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #263b80;
+        }
+
+        .session {
+            padding: 15px;
+            margin: 12px 0;
+            background: #f0f3ff;
+            border-radius: 8px;
+        }
+
+        button {
+            padding: 10px 16px;
+            background: #263b80;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        #qr-container {
+            margin-top: 25px;
+            text-align: center;
+        }
+
+        #qr-image {
+            width: 250px;
+            height: 250px;
+            display: none;
+            margin: 15px auto;
+        }
+
+        #status {
+            margin-top: 15px;
+            color: #333;
+        }
+
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>SmartAttend</h1>
+    <h2>Teacher Dashboard</h2>
+
+    <p>Welcome, {{ request.user.username }}</p>
+
+    <h3>Your Attendance Sessions</h3>
+
+    {% for session in sessions %}
+        <div class="session">
+            <h3>{{ session.title }}</h3>
+            <p>Session ID: {{ session.id }}</p>
+
+            <button onclick="startQR({{ session.id }})">
+                Generate QR Code
+            </button>
+        </div>
+    {% empty %}
+        <p>No attendance sessions found.</p>
+    {% endfor %}
+
+    <div id="qr-container">
+        <h2 id="session-title"></h2>
+
+        <img id="qr-image" alt="Attendance QR Code">
+
+        <p id="countdown"></p>
+        <p id="status">Select a session to generate its QR code.</p>
+    </div>
+
+    <form method="POST" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit">Logout</button>
+    </form>
+
+</div>
+
+<script>
+    let refreshTimer = null;
+    let countdownTimer = null;
+    let currentExpiry = null;
+    let currentSessionId = null;
+
+    async function fetchQR(sessionId) {
+        const status = document.getElementById('status');
+
+        try {
+            const response = await fetch(
+                `/attendance/teacher/session/${sessionId}/qr/`,
+                { credentials: 'same-origin' }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Unable to generate QR code.');
+            }
+
+            document.getElementById('session-title').textContent =
+                data.session_title;
+
+            document.getElementById('qr-image').src =
+                'data:image/png;base64,' + data.qr_image;
+
+            document.getElementById('qr-image').style.display = 'block';
+
+            currentExpiry = Date.parse(data.expires_at);
+
+            status.textContent = 'QR code generated successfully.';
+            status.className = '';
+
+        } catch (error) {
+            status.textContent = error.message;
+            status.className = 'error';
+        }
+    }
+
+    function startQR(sessionId) {
+        clearInterval(refreshTimer);
+        clearInterval(countdownTimer);
+
+        currentSessionId = sessionId;
+
+        document.getElementById('qr-image').style.display = 'none';
+        document.getElementById('session-title').textContent = '';
+        document.getElementById('countdown').textContent = '';
+
+        fetchQR(sessionId);
+
+        // Check for a new QR token every second.
+        refreshTimer = setInterval(() => {
+            fetchQR(currentSessionId);
+        }, 1000);
+
+        // Update the countdown every second.
+        countdownTimer = setInterval(() => {
+            if (!currentExpiry) return;
+
+            const remaining = Math.max(
+                0,
+                Math.ceil((currentExpiry - Date.now()) / 1000)
+            );
+
+            document.getElementById('countdown').textContent =
+                'QR expires in: ' + remaining + ' seconds';
+        }, 1000);
+    }
+</script>
+
+</body>
+</html>

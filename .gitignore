@@ -18,3 +18,8 @@ db.sqlite3
 
 # Media uploads
 media/
+
+sqlite_data.json
+config/sqlite_settings.py
+# Database backup
+*.sqlite3.backup

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SmartAttend - Mark Attendance</title>
+</head>
+<body>
+
+    <h1>SmartAttend</h1>
+
+    <h2>Attendance Confirmation</h2>
+
+    <p>Session: {{ session.title }}</p>
+
+    <p>Teacher: {{ session.teacher.username }}</p>
+
+    <p>Student: {{ request.user.username }}</p>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <input type="hidden" name="token" value="{{ token }}">
+
+        <button type="submit">Mark Attendance</button>
+    </form>
+
+</body>
+</html>
